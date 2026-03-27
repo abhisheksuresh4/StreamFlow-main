@@ -1,0 +1,267 @@
+# Server Configuration
+server:
+  port: 8080
+  read_timeout: 10
+  write_timeout: 10
+  max_request_size: 1048576  # 1MB
+
+# Stream Broker Configuration
+broker:
+  buffer_size: 1000
+  max_streams: 100
+  default_stream_id: "default"
+  auto_create: true
+
+# Worker Pool Configuration
+workers:
+  pool_size: 10
+  queue_size: 500
+
+# Metrics Configuration
+metrics:
+  enabled: true
+  port: 9090
+  path: "/metrics"
+  collector:
+    enabled: true
+    collect_interval_ms: 5000
+    prefix: "sp"
+    history_size: 60
+    enable_system_metrics: true
+  exporter:
+    enabled: true
+    path: "/metrics"
+    stats_path: "/stats"
+    health_path: "/health"
+    enable_pprof: false
+  reporter:
+    enabled: true
+    interval_seconds: 30
+    include_streams: true
+    include_consumers: true
+    include_system: true
+  health:
+    enabled: true
+    check_timeout_ms: 5000
+    memory_threshold_mb: 512
+    goroutine_threshold: 10000
+
+# Backpressure Configuration (Phase 7)
+backpressure:
+  enabled: true
+  strategy: "adaptive"         # Options: block, drop_oldest, drop_newest, reject, adaptive
+  max_buffer_percent: 0.80
+  check_interval_ms: 1000
+  block_timeout_ms: 5000       # For block strategy
+
+  thresholds:
+    low: 0.50
+    medium: 0.70
+    high: 0.80
+    critical: 0.90
+
+  circuit_breaker:
+    failure_threshold: 5
+    success_threshold: 3
+    timeout_seconds: 30
+    half_open_max_requests: 3
+
+  rate_limiter:
+    enabled: true
+    rate: 10000                 # Events per second
+    burst: 1000                 # Burst size
+
+  client_rate_limiter:
+    enabled: true
+    rate: 1000                  # Per-client events/sec
+    burst: 100                  # Per-client burst
+    max_clients: 10000          # Max tracked clients
+    cleanup_interval_seconds: 60
+
+  load_shedder:
+    enabled: true
+    default_priority: "medium"
+    rules:
+      - name: "system_events"
+        field: "type"
+        pattern: "system.*"
+        priority: "critical"
+      - name: "payment_events"
+        field: "type"
+        pattern: "payment.*"
+        priority: "high"
+      - name: "user_events"
+        field: "type"
+        pattern: "user.*"
+        priority: "medium"
+      - name: "analytics_events"
+        field: "type"
+        pattern: "analytics.*"
+        priority: "low"
+      - name: "debug_events"
+        field: "type"
+        pattern: "debug.*"
+        priority: "best_effort"
+    policy:
+      best_effort_threshold: "medium"
+      low_threshold: "high"
+      medium_threshold: "critical"
+      high_threshold: "never"
+
+# Logging Configuration
+logging:
+  level: "info"  # Options: debug, info, warn, error
+  format: "text"  # Options: json, text
+
+# Graceful Shutdown Configuration
+shutdown:
+  timeout_seconds: 30
+  component_timeout_seconds: 10
+  drain_timeout_seconds: 15
+  force_exit_timeout_seconds: 5
+  log_progress: true
+
+  drain:
+    poll_interval_ms: 100
+    log_progress: true
+
+  components:
+    http_server:
+      timeout_seconds: 5
+      critical: true
+    broker:
+      timeout_seconds: 10
+      critical: true
+    processor:
+      timeout_seconds: 10
+      critical: false
+    delivery:
+      timeout_seconds: 5
+      critical: false
+    metrics:
+      timeout_seconds: 3
+      critical: false
+    backpressure:
+      timeout_seconds: 3
+      critical: false
+    analytics:
+      timeout_seconds: 5
+      critical: false
+
+# Phase 5: Consumer Delivery Configuration
+delivery:
+  websocket:
+    read_buffer_size: 1024
+    write_buffer_size: 1024
+    allowed_origins: ["*"]
+    allow_all_origins: true
+    enable_compression: false
+    handshake_timeout: 10
+
+  consumer:
+    max_consumers: 100
+    stale_timeout: 300          # 5 minutes
+    cleanup_interval: 60        # 1 minute
+    send_buffer_size: 256
+    write_timeout: 10
+    read_timeout: 60
+    ping_interval: 30
+    pong_timeout: 10
+    max_message_size: 65536     # 64KB
+
+  broadcaster:
+    delivery_timeout: 5
+    max_retries: 3
+    retry_delay: 1
+    drop_on_full: true
+    stats_interval: 10
+
+# Phase 8: Analytics Configuration
+analytics:
+  enabled: true
+
+  store:
+    max_rules: 50
+    max_groups_per_rule: 1000
+    max_values_per_bucket: 1000
+    expiration_interval_seconds: 10
+
+  rules:
+    - name: "events_per_minute"
+      description: "Event count per minute by type"
+      filter:
+        event_types: []
+        stream_ids: []
+      windows:
+        - name: "1m_sliding"
+          type: "sliding"
+          duration: "1m"
+          bucket_size: "10s"
+        - name: "5m_sliding"
+          type: "sliding"
+          duration: "5m"
+          bucket_size: "30s"
+        - name: "1h_tumbling"
+          type: "tumbling"
+          duration: "1h"
+      aggregators:
+        - type: "count"
+          name: "event_count"
+        - type: "rate"
+          name: "events_per_second"
+      group_by:
+        - name: "event_type"
+          field: "type"
+        - name: "stream"
+          field: "stream_id"
+
+    - name: "order_revenue"
+      description: "Order revenue tracking"
+      filter:
+        type_prefix: "order."
+      windows:
+        - name: "5m_sliding"
+          type: "sliding"
+          duration: "5m"
+          bucket_size: "30s"
+        - name: "1h_tumbling"
+          type: "tumbling"
+          duration: "1h"
+      aggregators:
+        - type: "count"
+          name: "order_count"
+        - type: "sum"
+          name: "total_revenue"
+          field: "payload.amount"
+        - type: "avg"
+          name: "avg_order_value"
+          field: "payload.amount"
+        - type: "max"
+          name: "max_order_value"
+          field: "payload.amount"
+        - type: "percentile"
+          name: "p95_order_value"
+          field: "payload.amount"
+          percentile: 0.95
+      group_by:
+        - name: "event_type"
+          field: "type"
+
+    - name: "user_sessions"
+      description: "User session tracking"
+      filter:
+        type_prefix: "user."
+      windows:
+        - name: "session_30m"
+          type: "session"
+          duration: "30m"
+          session_idle_timeout: "5m"
+      aggregators:
+        - type: "count"
+          name: "session_events"
+        - type: "distinct_count"
+          name: "unique_users"
+          field: "payload.user_id"
+      group_by:
+        - name: "user_id"
+          field: "payload.user_id"

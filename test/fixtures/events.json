@@ -1,0 +1,59 @@
+{
+  "valid_events": [
+    {
+      "type": "user.signup",
+      "stream_id": "users",
+      "payload": {"user_id": "u-123", "email": "alice@example.com", "name": "Alice"}
+    },
+    {
+      "type": "user.login",
+      "stream_id": "users",
+      "payload": {"user_id": "u-124", "ip": "192.168.1.1", "device": "mobile"}
+    },
+    {
+      "type": "order.created",
+      "stream_id": "orders",
+      "payload": {"order_id": "ORD-456", "amount": 99.99, "currency": "USD", "quantity": 2}
+    },
+    {
+      "type": "order.shipped",
+      "stream_id": "orders",
+      "payload": {"order_id": "ORD-456", "carrier": "FedEx", "tracking": "1Z999AA1"}
+    },
+    {
+      "type": "payment.completed",
+      "stream_id": "payments",
+      "payload": {"payment_id": "PAY-789", "method": "credit_card", "amount": 99.99}
+    },
+    {
+      "type": "payment.failed",
+      "stream_id": "payments",
+      "payload": {"payment_id": "PAY-790", "reason": "insufficient_funds", "amount": 250.00}
+    },
+    {
+      "type": "system.health",
+      "stream_id": "system",
+      "payload": {"service": "api", "status": "ok", "uptime_seconds": 3600}
+    },
+    {
+      "type": "analytics.pageview",
+      "stream_id": "analytics",
+      "payload": {"page": "/home", "user_id": "u-123", "session_id": "sess-abc"}
+    }
+  ],
+  "invalid_events": [
+    {"stream_id": "users", "payload": {"data": "missing type"}},
+    {"type": "user.signup", "payload": {"data": "missing stream_id"}},
+    {"type": "user.signup", "stream_id": "users"},
+    {"type": "", "stream_id": "", "payload": {}},
+    {},
+    {"type": "   ", "stream_id": "users", "payload": {"data": "blank type"}}
+  ],
+  "batch_events": [
+    {"type": "batch.item", "stream_id": "batch", "payload": {"seq": 1}},
+    {"type": "batch.item", "stream_id": "batch", "payload": {"seq": 2}},
+    {"type": "batch.item", "stream_id": "batch", "payload": {"seq": 3}},
+    {"type": "batch.item", "stream_id": "batch", "payload": {"seq": 4}},
+    {"type": "batch.item", "stream_id": "batch", "payload": {"seq": 5}}
+  ]
+}

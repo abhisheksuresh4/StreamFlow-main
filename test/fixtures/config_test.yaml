@@ -1,0 +1,127 @@
+# Test configuration — uses small buffers for fast tests
+server:
+  port: 0          # Let OS assign a free port (callers override)
+  read_timeout: 5
+  write_timeout: 5
+  max_request_size: 1048576
+
+broker:
+  buffer_size: 100
+  max_streams: 50
+  default_stream_id: "default"
+  auto_create: true
+
+workers:
+  pool_size: 2
+  queue_size: 50
+
+metrics:
+  enabled: false
+
+backpressure:
+  enabled: true
+  strategy: "drop_newest"
+  max_buffer_percent: 0.80
+  check_interval_ms: 100
+  block_timeout_ms: 1000
+
+  thresholds:
+    low: 0.50
+    medium: 0.70
+    high: 0.80
+    critical: 0.90
+
+  circuit_breaker:
+    failure_threshold: 5
+    success_threshold: 3
+    timeout_seconds: 5
+    half_open_max_requests: 3
+
+  rate_limiter:
+    enabled: false
+    rate: 100000
+    burst: 10000
+
+  client_rate_limiter:
+    enabled: false
+    rate: 10000
+    burst: 1000
+    max_clients: 1000
+    cleanup_interval_seconds: 60
+
+  load_shedder:
+    enabled: false
+    default_priority: "medium"
+
+logging:
+  level: "error"
+  format: "text"
+
+shutdown:
+  timeout_seconds: 5
+  component_timeout_seconds: 3
+  drain_timeout_seconds: 5
+  force_exit_timeout_seconds: 2
+  log_progress: false
+
+  drain:
+    poll_interval_ms: 10
+    log_progress: false
+
+  components:
+    http_server:
+      timeout_seconds: 2
+      critical: true
+    broker:
+      timeout_seconds: 3
+      critical: true
+    processor:
+      timeout_seconds: 3
+      critical: false
+    delivery:
+      timeout_seconds: 2
+      critical: false
+    metrics:
+      timeout_seconds: 2
+      critical: false
+    backpressure:
+      timeout_seconds: 2
+      critical: false
+    analytics:
+      timeout_seconds: 2
+      critical: false
+
+delivery:
+  websocket:
+    read_buffer_size: 1024
+    write_buffer_size: 1024
+    allowed_origins: ["*"]
+    allow_all_origins: true
+    enable_compression: false
+    handshake_timeout: 5
+
+  consumer:
+    max_consumers: 50
+    stale_timeout: 60
+    cleanup_interval: 30
+    send_buffer_size: 64
+    write_timeout: 5
+    read_timeout: 10
+    ping_interval: 30
+    pong_timeout: 5
+    max_message_size: 65536
+
+  broadcaster:
+    delivery_timeout: 2
+    max_retries: 2
+    retry_delay: 1
+    drop_on_full: true
+    stats_interval: 5
+
+analytics:
+  enabled: false
+  store:
+    max_rules: 10
+    max_groups_per_rule: 100
+    max_values_per_bucket: 100
+    expiration_interval_seconds: 5
