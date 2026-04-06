@@ -5,7 +5,6 @@
 **Authors:** Anirudh G & Abhishek Suresh  
 **Course:** MCA — III Trimester (Go Programming)  
 **Technology:** Go (Golang) 1.25  
-**Repository:** [Streaming-Platform-GO](https://github.com/Anirudh-Gonnuri/Streaming-Platform-GO)
 
 ---
 
